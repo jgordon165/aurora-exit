@@ -66,24 +66,52 @@ The plugin loads at `0x91500000`, inside the range kernel 17559 leaves free and 
 - `xbox360-release.yml`: tag `xbox360-v1.2.3` (or run it by hand) for a release of this repository with the zip.
   The plugin is all original code, so unlike the game ports it needs no private release repository.
 
+## Setting up the stick
+
+On BadUpdate, the plugin needs XeUnshackle as the payload: its DashLaunch is what loads plugins. With Aurora as the
+payload's `default.xex` and nothing else, the plugin never runs. `config/README.txt` has the steps, which come down
+to:
+
+- XeUnshackle as `BadUpdatePayload\default.xex`, and Aurora beside it as `BadUpdatePayload\Aurora.xex`, its `Data`,
+  `Skins`, `Plugins` and `User` folders left where they are. That is the plugin's default `target`.
+- `aurora_exit.xex` and `aurora_exit.ini` at the root of the stick.
+- In XeUnshackle's `launch.ini`, `Default = Usb:\BadUpdatePayload\Aurora.xex` under `[Paths]` and the plugin in an
+  empty `pluginN` slot under `[Plugins]` (`config/launch.ini.example`). XeUnshackle's own file already uses
+  `plugin1` for Xbdm and `plugin3` for JRPC2. A line above the first section is outside every section and
+  DashLaunch ignores it.
+
 ## Checking it on the console
 
-1. Copy `aurora_exit.xex` and `aurora_exit.ini` to the stick's root, and add `plugin1 = Usb:\aurora_exit.xex` (or
-   the next free `pluginN`) under `[Plugins]` in `launch.ini`.
-2. **First boot with `dry_run = yes`.** The log should show both exports found, their page protection, original
-   words, the trampoline and the patch, then `dry run: nothing patched`. Two things to look for:
-   - `can't hook it: ...` means the function's first words are of a kind the trampoline can't move. Send me the
+1. **First boot with `dry_run = yes`.** Leave XeUnshackle with Back. The log should show both exports found, their
+   page protection, original words, the trampoline and the patch, then `dry run: nothing patched`.
+   - `can't hook it: ...` means a function's first words are of a kind the trampoline can't move: send the
      `original` lines.
-   - If the plugin never logs at all, check that XeUnshackle's DashLaunch is reading your `launch.ini`.
-3. **Then `dry_run = no`.** Each hook logs `hooked` and then `ready`. Quit a game: you should see
-   `terminate: from <game> ... -> Aurora` and be back in Aurora.
-4. Try the Guide's "Xbox Home" from inside a game. If you land on the official dashboard and the log shows no line
+   - No log at all means DashLaunch didn't load the plugin: check its `pluginN` line is under `[Plugins]`.
+   - A black screen on leaving XeUnshackle: blank the plugin's line and try again, to tell the plugin from the
+     `Default` path.
+2. **Then `dry_run = no`.** Each hook logs `hooked`, then `ready`. Quit a game: `terminate: from <game> ... -> Aurora`,
+   and you're back in Aurora.
+3. Try the Guide's "Xbox Home" from inside a game. If you land on the official dashboard and the log shows no line
    for it, xam used an internal route, which gets its own hook next.
 
-Two assumptions only the console can confirm:
-- Patching xam's code needs memory protection off. DashLaunch's own hooks rely on that under XeUnshackle and RGH;
-  the plugin reads back every word it writes and logs a failure rather than carrying on.
-- xsdk marks its plugin support as unverified on the console until its milestone 69, step 4.
+What only the console settles: patching xam's code needs memory protection off, which DashLaunch's own hooks rely on
+under XeUnshackle and RGH; the plugin reads back every word it writes and logs a failure rather than carrying on.
+xsdk marks its plugin support unverified on the console until its milestone 69 step 4.
+
+## On the console so far
+
+2026-12-13, retail console, kernel 17559, BadUpdate with XeUnshackle BETA v1.03, dry run:
+
+- DashLaunch loaded the plugin and it read its config from `\Device\Mass0`.
+- `XamLoaderLaunchTitle` at `816A1820` starts `60860004 38A00000 38800000 4BFFF544`: three words copied and a tail
+  jump, rewritten as an absolute jump to `816A0D70`.
+- `XamLoaderTerminateTitle` at `816A1458` starts `7D8802A6 9181FFF8 9421FFA0 483D1681`: an MSVC prologue whose
+  `bl` to `81A72AE4` became an absolute call, then a jump back to `816A1468`.
+- Both pages report protection `0x00000020`, execute and read; whether writes take is the first thing the first
+  live run shows.
+- Leaving XeUnshackle then gave a black screen. Two causes were in play: the plugin unloaded itself after the dry
+  run while DashLaunch was handing over to the next title, which it no longer does (it stays loaded and idle on
+  every path), and `Default` sat above `[Paths]`, so DashLaunch had no dashboard to go to.
 
 ## Next steps
 

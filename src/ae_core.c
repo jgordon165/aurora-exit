@@ -139,8 +139,8 @@ AeDecision ae_decide(const AeConfig *config, const char *running, const char *re
 
 void ae_config_defaults(AeConfig *config)
 {
-	(void)copy(config->target, sizeof config->target, "\\Device\\Mass0\\BadUpdatePayload\\default.xex",
-		length_of("\\Device\\Mass0\\BadUpdatePayload\\default.xex"));
+	(void)copy(config->target, sizeof config->target, "\\Device\\Mass0\\BadUpdatePayload\\Aurora.xex",
+		length_of("\\Device\\Mass0\\BadUpdatePayload\\Aurora.xex"));
 	config->enabled = 1;
 	config->dry_run = 0;
 	config->aurora_can_exit = 1;

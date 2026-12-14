@@ -1,0 +1,13 @@
+; The lines Aurora Exit needs in XeUnshackle's launch.ini, at the root of the USB stick. Edit the launch.ini that
+; came with XeUnshackle rather than replacing it: keep its other settings and its Xbdm and JRPC2 plugins.
+;
+; Each line goes under its own section. A line above the first [section] is outside every section, and DashLaunch
+; doesn't read it: with Default there, leaving XeUnshackle found no dashboard path.
+
+[Paths]
+; Where DashLaunch sends every exit to the dashboard, XeUnshackle's own included.
+Default = Usb:\BadUpdatePayload\Aurora.xex
+
+[Plugins]
+; XeUnshackle's launch.ini already uses plugin1 (Xbdm.xex) and plugin3 (JRPC2.xex); take any empty slot.
+plugin2 = Usb:\aurora_exit.xex
