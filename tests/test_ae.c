@@ -17,7 +17,7 @@ static int failures;
 		}                                                                    \
 	} while (0)
 
-static const char AURORA[] = "\\Device\\Mass0\\BadUpdatePayload\\default.xex";
+static const char AURORA[] = "\\Device\\Mass0\\BadUpdatePayload\\Aurora.xex";
 
 static void test_resolve(void)
 {
@@ -42,7 +42,7 @@ static void test_split(void)
 	const char *name = NULL;
 	CHECK(ae_split_path(AURORA, folder, sizeof folder, &name) == 0);
 	CHECK(strcmp(folder, "\\Device\\Mass0\\BadUpdatePayload") == 0);
-	CHECK(strcmp(name, "default.xex") == 0);
+	CHECK(strcmp(name, "Aurora.xex") == 0);
 	CHECK(ae_split_path("default.xex", folder, sizeof folder, &name) == -1);
 	CHECK(ae_split_path("\\Device\\Mass0\\", folder, sizeof folder, &name) == -1);
 }
@@ -94,8 +94,10 @@ static void test_decide(void)
 	CHECK(ae_decide(&config, game, "game:\\disc2.xex", 1) == AE_PASS);
 	CHECK(ae_decide(&config, game, "AuroraExit:\\default.xex", 1) == AE_PASS);
 	CHECK(ae_decide(&config, game, AURORA, 1) == AE_PASS);
+	// XeUnshackle, now the payload's default.xex, exiting goes to Aurora too.
+	CHECK(ae_decide(&config, "\\Device\\Mass0\\BadUpdatePayload\\default.xex", NULL, 1) == AE_REDIRECT);
 	// Aurora itself may exit to the official dashboard, unless told not to.
-	CHECK(ae_decide(&config, "\\device\\mass0\\badupdatepayload\\DEFAULT.XEX", NULL, 1) == AE_PASS);
+	CHECK(ae_decide(&config, "\\device\\mass0\\badupdatepayload\\AURORA.XEX", NULL, 1) == AE_PASS);
 	config.aurora_can_exit = 0;
 	CHECK(ae_decide(&config, AURORA, NULL, 1) == AE_REDIRECT);
 	// Aurora gone (the stick pulled), or the plugin off: everything passes.

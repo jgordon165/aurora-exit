@@ -8,7 +8,7 @@
 #include <stdint.h>
 
 enum {
-	// A device path with its terminator, such as \Device\Mass0\BadUpdatePayload\default.xex.
+	// A device path with its terminator, such as \Device\Mass0\BadUpdatePayload\Aurora.xex.
 	AE_PATH_MAX = 260,
 };
 
@@ -24,7 +24,8 @@ typedef struct {
 	int aurora_can_exit;
 } AeConfig;
 
-// Aurora at BadUpdate's payload path on the first USB stick, enabled, not a dry run, Aurora allowed to exit.
+// Aurora as Aurora.xex in BadUpdatePayload on the first USB stick, where it goes once XeUnshackle takes default.xex
+// (README.md, "Setting up the stick"); enabled, not a dry run, Aurora allowed to exit.
 void ae_config_defaults(AeConfig *config);
 
 // Reads aurora_exit.ini's text: "key = value" lines, ';' or '#' comments. Returns 0, or the number of the first line

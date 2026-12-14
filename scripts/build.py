@@ -4,7 +4,7 @@
   python3 scripts/build.py [--toolchain DIR] [--package] [--version 1.2.3] [--jobs N]
 
 Needs scripts/setup_xsdk.py run first. The plugin lands in build/xbox360/aurora_exit.xex; --package also writes
-build/xbox360/package/aurora-exit-<version>.zip with the plugin, the example config and the setup notes.
+build/xbox360/package/aurora-exit-<version>.zip with the plugin, the example config, the launch.ini lines and the setup notes.
 """
 import argparse
 import os
@@ -73,6 +73,7 @@ def main(argv=None):
         with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
             z.write(xex, "aurora_exit.xex")
             z.write(ROOT / "config" / "aurora_exit.ini", "aurora_exit.ini")
+            z.write(ROOT / "config" / "launch.ini.example", "launch.ini.example")
             z.write(ROOT / "config" / "README.txt", "README.txt")
         print(f"packaged {archive}")
     return 0
