@@ -304,9 +304,9 @@ static void load_config(void)
 	xsdk_plugin_log("---- Aurora Exit: no %s found; defaults", CONFIG_NAME);
 }
 
-void plugin_main(HANDLE module)
+// Everything but the idling: returns when the plugin is off, a dry run is done, or the hooks are in.
+static void start(void)
 {
-	(void)module;
 	load_config();
 	xsdk_plugin_log("target %s, enabled %d, dry_run %d, aurora_can_exit %d; running %s", config.target,
 		config.enabled, config.dry_run, config.aurora_can_exit, running_image());
@@ -344,7 +344,15 @@ void plugin_main(HANDLE module)
 	}
 	(void)link_target_folder();
 	xsdk_plugin_log("ready");
-	// Never return: returning unloads the plugin, and xam's patched entries jump into its code.
+}
+
+void plugin_main(HANDLE module)
+{
+	(void)module;
+	start();
+	// Never return, whatever start did. With hooks in, returning would unload the code xam's patched entries jump
+	// into; without them, a plugin unloading itself while DashLaunch hands over to the next title is the likeliest
+	// cause of the black screen seen after the first dry run, so the plugin stays loaded and idle either way.
 	for (;;)
 		sleep_ms(IDLE_MS);
 }
