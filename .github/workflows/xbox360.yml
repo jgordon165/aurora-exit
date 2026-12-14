@@ -1,0 +1,62 @@
+name: Xbox 360 build
+# host-tests   the path rules, config parsing and PowerPC hook words on the PC and on big-endian PowerPC (qemu)
+# plugin       xsdk and its toolchain (cached), then aurora_exit.xex, uploaded as an artifact
+# The plugin is all this repository's own code, so unlike the game ports its .xex can be an artifact and a public
+# release.
+on:
+  push:
+    paths: ['src/**', 'tests/**', 'config/**', 'cmake/**', 'CMakeLists.txt', 'scripts/**', '.github/workflows/xbox360.yml']
+  pull_request:
+    paths: ['src/**', 'tests/**', 'config/**', 'cmake/**', 'CMakeLists.txt', 'scripts/**', '.github/workflows/xbox360.yml']
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  host-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Host tools and the PowerPC cross compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build gcc-powerpc-linux-gnu qemu-user-static
+      - name: Little-endian
+        run: |
+          cmake -S . -B build/le -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/le
+          ctest --test-dir build/le --output-on-failure
+      - name: Big-endian PowerPC, the console's byte order
+        run: |
+          cmake -S . -B build/be -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=cmake/ppc-linux-qemu.cmake
+          cmake --build build/be
+          ctest --test-dir build/be --output-on-failure
+
+  plugin:
+    runs-on: ubuntu-24.04
+    env:
+      XSDK_TOOLCHAIN: /home/runner/xsdk-gcc
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Host tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential ninja-build cmake python3 curl xz-utils bzip2 texinfo bison flex \
+            libgmp-dev libmpfr-dev libmpc-dev
+      - name: The xsdk toolchain (cached per xsdk pin; building it takes about an hour)
+        uses: actions/cache@v4
+        with:
+          path: /home/runner/xsdk-gcc
+          key: xsdk-gcc-${{ runner.os }}-${{ hashFiles('scripts/setup_xsdk.py') }}
+      - name: xsdk and its toolchain
+        run: python3 scripts/setup_xsdk.py --jobs 4
+      - name: Build aurora_exit.xex
+        run: python3 scripts/build.py --package --jobs 4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aurora-exit
+          path: build/xbox360/package/*.zip

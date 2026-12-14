@@ -1,0 +1,5 @@
+# Fetched and pinned by scripts/setup_xsdk.py; never committed.
+extern/
+build/
+*.elf
+*.o
